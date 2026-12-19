@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VER = '1.1.0';
+  var VER = '1.2.0';
   var KEY = 'ritjes.v1';
   var AKEY = 'ritjes.actief';
   var $ = function (id) { return document.getElementById(id); };
@@ -72,6 +72,14 @@
       var street = a.road ? a.road + (a.house_number ? ' ' + a.house_number : '') : '';
       var town = a.city || a.town || a.village || a.municipality || '';
       return (street + (street && town ? ', ' : '') + town) || 'Onbekende plek';
+    });
+  }
+  /* geeft alle routes (snelste + alternatieven) terug: [{km, min}] */
+  function routes(pts) {
+    var url = 'https://router.project-osrm.org/route/v1/driving/' + pts.map(function (p) { return p.lon + ',' + p.lat; }).join(';') + '?overview=false&alternatives=true';
+    return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.routes || !j.routes.length) throw new Error('Geen route gevonden');
+      return j.routes.map(function (x) { return { km: x.distance / 1000, min: Math.round(x.duration / 60) }; });
     });
   }
   function routeKm(a, b) {
@@ -219,7 +227,7 @@
 
   function ensureCoords(p) {
     if (p.lat != null) return Promise.resolve(p);
-    return geocode(p.addr).then(function (g) { p.lat = g.lat; p.lon = g.lon; save(); return p; });
+    return geocode(p.addr).then(function (g) { p.lat = g.lat; p.lon = g.lon; p.found = g.name; save(); return p; });
   }
 
   /* ---------- sheets ---------- */
@@ -284,6 +292,7 @@
       '<label for="rKm">Gereden kilometers (totaal)</label><input id="rKm" inputmode="decimal" value="' + (r.km ? String(r.km).replace('.', ',') : '') + '">' +
       (opts.gps ? '<p class="muted" id="rInfo" style="margin:6px 0 0">' + esc(opts.info || '') + '</p>' : '') +
       '<button class="btn ghost small" id="rCalc" style="margin-top:8px">Bereken route (OpenStreetMap)</button>' +
+      '<div id="rRoutes"></div>' +
       '<label for="rDed">Woon-werk afhalen (privé)</label><select id="rDed"><option value="0">Niets aftrekken</option><option value="1">1× thuis–kantoor</option><option value="2">2× thuis–kantoor</option></select>' +
       '<div class="card" style="margin-top:14px"><div class="biz" id="rBiz"></div><div class="muted" id="rPriv"></div></div>' +
       '<button class="btn accent" id="rSave" style="margin-top:14px">Opslaan</button>' +
@@ -358,9 +367,20 @@
     }
     $('rCalc').onclick = function () {
       var b = $('rCalc'); b.textContent = 'Bezig…';
-      Promise.all([resolve('rFrom', 'rFromT'), stopPoints(), resolve('rTo', 'rToT')]).then(function (c) { return routeKm([c[0]].concat(c[1], [c[2]])); }).then(function (km) {
-        if ($('rBack') && $('rBack').checked) km *= 2;
-        $('rKm').value = fmt(km); recalc(); b.textContent = 'Bereken route (OpenStreetMap)';
+      Promise.all([resolve('rFrom', 'rFromT'), stopPoints(), resolve('rTo', 'rToT')]).then(function (c) {
+        var pts = [c[0]].concat(c[1], [c[2]]);
+        return routes(pts).then(function (rs) { return { pts: pts, rs: rs }; });
+      }).then(function (o) {
+        var back = $('rBack') && $('rBack').checked, f = back ? 2 : 1;
+        function pick(i) { $('rKm').value = fmt(o.rs[i].km * f); recalc(); var bs = $('rRoutes').querySelectorAll('button'); for (var k = 0; k < bs.length; k++) bs[k].classList.toggle('accent', k === i); }
+        var h = '<div class="hint"><b>Gevonden adressen</b><br>' + o.pts.map(function (p) { return esc(p.found || p.name || '?'); }).join('<br>↓<br>') +
+          '<p class="muted" style="margin:8px 0 0">Klopt een adres niet? Typ het dan volledig, met plaatsnaam.</p></div>' +
+          '<div class="muted" style="font-size:14px;font-weight:700">Kies de route die je reed' + (back ? ' (heen en terug is verdubbeld)' : '') + '</div>';
+        o.rs.forEach(function (x, i) { h += '<button class="btn ghost" type="button" data-rt="' + i + '" style="margin-top:8px">' + (i ? 'Alternatief ' + i : 'Snelste route') + ': ' + fmt(x.km * f) + ' km · ' + x.min + ' min</button>'; });
+        $('rRoutes').innerHTML = h;
+        var bs = $('rRoutes').querySelectorAll('button');
+        for (var k = 0; k < bs.length; k++) bs[k].onclick = (function (i) { return function () { pick(i); }; })(k);
+        pick(0); b.textContent = 'Bereken route (OpenStreetMap)';
       }).catch(function (e) { b.textContent = 'Bereken route (OpenStreetMap)'; toast(e.message); });
     };
     $('rSave').onclick = function () {

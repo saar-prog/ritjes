@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VER = '1.2.0';
+  var VER = '1.3.0';
   var KEY = 'ritjes.v1';
   var AKEY = 'ritjes.actief';
   var $ = function (id) { return document.getElementById(id); };
@@ -187,8 +187,9 @@
     var h = '<div class="card"><b>Woon-werk (privé-aftrek)</b>' +
       '<label for="sHome">Thuis</label><select id="sHome">' + opts(s.homeId) + '</select>' +
       '<label for="sOff">Kantoor</label><select id="sOff">' + opts(s.officeId) + '</select>' +
-      '<p class="muted" style="margin:10px 0 0">Afstand thuis–kantoor: <b>' + (s.commuteKm ? fmt(s.commuteKm) + ' km' : 'nog niet berekend') + '</b></p>' +
-      '<button class="btn ghost small" id="calcCommute" style="margin-top:10px">Bereken afstand</button></div>' +
+      '<label for="sKm">Afstand woon-werk, enkele reis (km)</label><input id="sKm" inputmode="decimal" value="' + (s.commuteKm ? String(s.commuteKm).replace('.', ',') : '') + '" placeholder="bijv. 56">' +
+      '<p class="muted" style="margin:8px 0 0">Gebruik de afstand die je kantoor hanteert (bijv. volgens ANWB). Handmatig invullen heeft voorrang.</p>' +
+      '<button class="btn ghost small" id="calcCommute" style="margin-top:10px">Of bereken via OpenStreetMap</button></div>' +
       '<div class="card"><b>Rapportkop</b><label for="sName">Naam</label><input id="sName" value="' + esc(s.name || '') + '" autocomplete="off">' +
       '<label for="sPlate">Kenteken</label><input id="sPlate" value="' + esc(s.plate || '') + '" autocapitalize="characters" autocomplete="off"></div>' +
       '<div class="card"><b>Back-up</b><p class="muted">Alles staat alleen op deze telefoon. Maak regelmatig een back-up.</p>' +
@@ -200,6 +201,7 @@
     function upd() {
       s.homeId = $('sHome').value; s.officeId = $('sOff').value; s.name = $('sName').value.trim(); s.plate = $('sPlate').value.trim().toUpperCase(); save();
     }
+    $('sKm').addEventListener('change', function () { var v = num($('sKm').value); s.commuteKm = v > 0 ? r1(v) : 0; save(); toast(v > 0 ? 'Woon-werk: ' + fmt(v) + ' km' : 'Afstand gewist'); });
     ['sHome', 'sOff', 'sName', 'sPlate'].forEach(function (id) { $(id).addEventListener('change', upd); });
     $('calcCommute').onclick = function () {
       upd();
@@ -208,7 +210,7 @@
       var btn = $('calcCommute'); btn.textContent = 'Bezig…';
       ensureCoords(a).then(function () { return ensureCoords(b); }).then(function () { return routeKm(a, b); }).then(function (km) {
         s.commuteKm = r1(km); save(); renderMeer(); toast('Thuis–kantoor: ' + fmt(km) + ' km');
-      }).catch(function (e) { btn.textContent = 'Bereken afstand'; toast('Mislukt: ' + e.message); });
+      }).catch(function (e) { btn.textContent = 'Of bereken via OpenStreetMap'; toast('Mislukt: ' + e.message); });
     };
     $('file').onchange = function () {
       var f = this.files[0]; if (!f) return;

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VER = '1.3.0';
+  var VER = '1.4.0';
   var KEY = 'ritjes.v1';
   var AKEY = 'ritjes.actief';
   var $ = function (id) { return document.getElementById(id); };
@@ -157,8 +157,9 @@
   }
 
   function renderRapport() {
-    var list = monthRides(repMonth), tk = 0, tp = 0, tb = 0;
-    list.forEach(function (r) { tk += r.km; tp += privateKm(r); tb += business(r); });
+    var list = monthRides(repMonth), tk = 0, tp = 0, tb = 0, tc = 0;
+    list.forEach(function (r) { tk += r.km; tp += privateKm(r); tb += business(r); tc += r.cost || 0; });
+    var rate = S.settings.rate == null ? 0.23 : S.settings.rate, euro = function (n) { return '€ ' + (Math.round(n * 100) / 100).toFixed(2).replace('.', ','); };
     var s = S.settings;
     var h = '<div class="row noprint"><button class="btn ghost" data-act="prevM">‹ Vorige</button><button class="btn ghost" data-act="nextM">Volgende ›</button></div>' +
       '<h2 style="text-transform:capitalize;margin:6px 0">' + esc(monthName(repMonth)) + '</h2>' +
@@ -166,11 +167,13 @@
     if (!list.length) {
       h += '<p class="muted">Geen ritten in deze maand.</p>';
     } else {
-      h += '<div class="card"><div class="biz">' + fmt(tb) + ' km zakelijk</div><div class="muted">Totaal gereden ' + fmt(tk) + ' km, waarvan privé ' + fmt(tp) + ' km</div></div>' +
+      h += '<div class="card"><div class="biz">' + fmt(tb) + ' km zakelijk</div><div class="muted">Totaal gereden ' + fmt(tk) + ' km, waarvan privé ' + fmt(tp) + ' km</div>' +
+        '<div style="margin-top:8px"><b>Declaratie: ' + euro(tb * rate + tc) + '</b><div class="muted">' + fmt(tb) + ' km × ' + euro(rate) + ' = ' + euro(tb * rate) + (tc ? ' + kosten ' + euro(tc) : '') + '</div></div></div>' +
         '<table><thead><tr><th>Datum</th><th>Van → naar, doel</th><th class="n">Tot.</th><th class="n">Privé</th><th class="n">Zak.</th></tr></thead><tbody>';
       list.forEach(function (r) {
         h += '<tr><td>' + esc(r.date.slice(8) + '-' + r.date.slice(5, 7)) + '</td><td>' + route(r) + (r.purpose || r.desc ? '<br><span class="muted">' + esc([r.purpose, r.desc].filter(Boolean).join(' · ')) + '</span>' : '') + '</td>' +
           '<td class="n">' + fmt(r.km) + '</td><td class="n">' + fmt(privateKm(r)) + '</td><td class="n">' + fmt(business(r)) + '</td></tr>';
+        if (r.cost) h += '<tr><td></td><td class="muted" colspan="4">Kosten: ' + euro(r.cost) + '</td></tr>';
       });
       h += '</tbody><tfoot><tr><td colspan="2">Totaal</td><td class="n">' + fmt(tk) + '</td><td class="n">' + fmt(tp) + '</td><td class="n">' + fmt(tb) + '</td></tr></tfoot></table>' +
         '<div class="row noprint" style="margin-top:20px"><button class="btn" data-act="csv">Bewaar als CSV</button><button class="btn" data-act="print">Print / PDF</button></div>' +
@@ -190,6 +193,8 @@
       '<label for="sKm">Afstand woon-werk, enkele reis (km)</label><input id="sKm" inputmode="decimal" value="' + (s.commuteKm ? String(s.commuteKm).replace('.', ',') : '') + '" placeholder="bijv. 56">' +
       '<p class="muted" style="margin:8px 0 0">Gebruik de afstand die je kantoor hanteert (bijv. volgens ANWB). Handmatig invullen heeft voorrang.</p>' +
       '<button class="btn ghost small" id="calcCommute" style="margin-top:10px">Of bereken via OpenStreetMap</button></div>' +
+      '<div class="card"><b>Vergoeding per km</b><label for="sRate">Bedrag in € per zakelijke km</label><input id="sRate" inputmode="decimal" value="' + String(s.rate == null ? 0.23 : s.rate).replace('.', ',') + '">' +
+      '<p class="muted" style="margin:8px 0 0">Standaard €0,23 per km. Pas aan naar wat jouw werkgever vergoedt. Het rapport rekent hiermee je declaratiebedrag uit.</p></div>' +
       '<div class="card"><b>Rapportkop</b><label for="sName">Naam</label><input id="sName" value="' + esc(s.name || '') + '" autocomplete="off">' +
       '<label for="sPlate">Kenteken</label><input id="sPlate" value="' + esc(s.plate || '') + '" autocapitalize="characters" autocomplete="off"></div>' +
       '<div class="card"><b>Back-up</b><p class="muted">Alles staat alleen op deze telefoon. Maak regelmatig een back-up.</p>' +
@@ -202,6 +207,7 @@
       s.homeId = $('sHome').value; s.officeId = $('sOff').value; s.name = $('sName').value.trim(); s.plate = $('sPlate').value.trim().toUpperCase(); save();
     }
     $('sKm').addEventListener('change', function () { var v = num($('sKm').value); s.commuteKm = v > 0 ? r1(v) : 0; save(); toast(v > 0 ? 'Woon-werk: ' + fmt(v) + ' km' : 'Afstand gewist'); });
+    $('sRate').addEventListener('change', function () { s.rate = Math.max(0, num($('sRate').value)); save(); toast('Opgeslagen'); });
     ['sHome', 'sOff', 'sName', 'sPlate'].forEach(function (id) { $(id).addEventListener('change', upd); });
     $('calcCommute').onclick = function () {
       upd();
@@ -281,7 +287,7 @@
     var s = S.settings;
     var fromSel = r.fromId || (r.from ? '__other' : s.homeId || '');
     var toSel = r.toId || (r.to ? '__other' : '');
-    var touchedDeduct = !isNew;
+    var touchedDeduct = !isNew || !!opts.copy;
     var h = '<label for="rDate">Datum</label><input type="date" id="rDate" value="' + r.date + '">' +
       '<label for="rFrom">Van</label><select id="rFrom">' + placeOptions(fromSel) + '</select>' +
       '<input id="rFromT" placeholder="Straat nummer, plaats" value="' + (fromSel === '__other' ? esc(r.from) : '') + '" ' + (fromSel === '__other' ? '' : 'hidden') + ' style="margin-top:8px">' +
@@ -295,9 +301,11 @@
       (opts.gps ? '<p class="muted" id="rInfo" style="margin:6px 0 0">' + esc(opts.info || '') + '</p>' : '') +
       '<button class="btn ghost small" id="rCalc" style="margin-top:8px">Bereken route (OpenStreetMap)</button>' +
       '<div id="rRoutes"></div>' +
+      '<label for="rCost">Extra kosten (parkeren, tol) in €</label><input id="rCost" inputmode="decimal" value="' + (r.cost ? String(r.cost).replace('.', ',') : '') + '" placeholder="0,00">' +
       '<label for="rDed">Woon-werk afhalen (privé)</label><select id="rDed"><option value="0">Niets aftrekken</option><option value="1">1× thuis–kantoor</option><option value="2">2× thuis–kantoor</option></select>' +
       '<div class="card" style="margin-top:14px"><div class="biz" id="rBiz"></div><div class="muted" id="rPriv"></div></div>' +
       '<button class="btn accent" id="rSave" style="margin-top:14px">Opslaan</button>' +
+      (isNew ? '' : '<button class="btn ghost" id="rCopy" style="margin-top:12px">Herhaal deze rit (vandaag)</button>') +
       (opts.fresh || !r.fromId && !r.from && isNew ? '' : '<button class="btn danger" id="rDel" style="margin-top:12px">Rit verwijderen</button>');
     openSheet(opts.title || (isNew ? 'Rit achteraf' : 'Rit wijzigen'), h, opts.leftBtn);
     $('rDed').value = String(r.deduct || 0);
@@ -395,7 +403,7 @@
       r.fromId = $('rFrom').value.indexOf('__') === 0 ? '' : $('rFrom').value;
       r.toId = $('rTo').value.indexOf('__') === 0 ? '' : $('rTo').value;
       r.back = $('rBack') ? $('rBack').checked : false;
-      r.stops = stopsData(); r.desc = $('rDesc').value.trim();
+      r.stops = stopsData(); r.desc = $('rDesc').value.trim(); r.cost = Math.round(num($('rCost').value) * 100) / 100;
       r.purpose = $('rPurpose').value.trim(); r.km = r1(km); r.deduct = +$('rDed').value;
       if (opts.gps) { r.method = 'gps'; r.startTs = opts.startTs; r.endTs = opts.endTs; }
       else if (!r.method) r.method = 'handmatig';
@@ -403,6 +411,11 @@
       save();
       if (opts.gps) { active = null; saveActive(); }
       closeSheet(); tab = 'ritten'; render(); toast('Opgeslagen');
+    };
+    if ($('rCopy')) $('rCopy').onclick = function () {
+      var c = JSON.parse(JSON.stringify(r));
+      c.id = uid(); c.date = ymd(new Date()); delete c.startTs; delete c.endTs; c.method = 'handmatig';
+      closeSheet(); rideSheet(c, { fresh: true, copy: true, title: 'Rit herhalen' });
     };
     if ($('rDel')) $('rDel').onclick = function () {
       if (!confirm('Deze rit verwijderen?')) return;
@@ -532,10 +545,10 @@
   }
   function csv() {
     var q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
-    var rows = [['Datum', 'Van', 'Tussenstops', 'Naar', 'Doel', 'Omschrijving', 'Totaal km', 'Privé km', 'Zakelijk km'].map(q).join(';')];
+    var rows = [['Datum', 'Van', 'Tussenstops', 'Naar', 'Doel', 'Omschrijving', 'Totaal km', 'Privé km', 'Zakelijk km', 'Kosten €'].map(q).join(';')];
     var tz = 0, tp = 0, tb = 0;
     monthRides(repMonth).forEach(function (r) {
-      rows.push([r.date, r.from, (r.stops || []).map(function (x) { return x.name; }).join(' | '), r.to, r.purpose, r.desc || ''].map(q).concat([fmt(r.km), fmt(privateKm(r)), fmt(business(r))]).join(';'));
+      rows.push([r.date, r.from, (r.stops || []).map(function (x) { return x.name; }).join(' | '), r.to, r.purpose, r.desc || ''].map(q).concat([fmt(r.km), fmt(privateKm(r)), fmt(business(r)), fmt(r.cost || 0)]).join(';'));
       tz += r.km; tp += privateKm(r); tb += business(r);
     });
     rows.push(['Totaal', '', '', '', '', ''].map(q).concat([fmt(tz), fmt(tp), fmt(tb)]).join(';'));

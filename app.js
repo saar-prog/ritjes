@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VER = '1.4.0';
+  var VER = '1.5.0';
   var KEY = 'ritjes.v1';
   var AKEY = 'ritjes.actief';
   var $ = function (id) { return document.getElementById(id); };

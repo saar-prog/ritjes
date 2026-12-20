@@ -1,21 +1,15 @@
-:root{
-  color-scheme:light dark;
-  --bg:light-dark(#f2f4f7,#0e1218);
-  --panel:light-dark(#ffffff,#18202a);
-  --ink:light-dark(#121a24,#eef2f7);
-  --muted:light-dark(#5a6674,#9fadbd);
-  --line:light-dark(#d9dee5,#2a3441);
-  --brand:#12355b;
-  --accent:#ff9800;
-  --accentInk:#1a1200;
-  --danger:#c62828;
-  --ok:#2e7d32;
-  --st:env(safe-area-inset-top,0px);
-  --sb:env(safe-area-inset-bottom,0px);
-}
+@font-face{font-family:Caprasimo;src:url(fonts/caprasimo.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Nunito;src:url(fonts/nunito-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Nunito;src:url(fonts/nunito-700.woff2) format('woff2');font-weight:700 900;font-display:swap}
+:root{color-scheme:light;
+--creme:#FBF3E4;--wit:#fff;--bruin:#3B2A20;--olijf:#4F6B3D;--salie:#9CAF88;--salie40:#D7DFCF;--terracotta:#A84A25;--mosterd:#E2A72E;--rand:#E7DCC4;
+--bg:var(--creme);--panel:var(--wit);--ink:var(--bruin);--muted:#6B5A4E;--line:var(--rand);
+--brand:var(--olijf);--accent:var(--terracotta);--accentInk:#fff;--danger:#9B2C1B;--ok:var(--olijf);--warn:var(--mosterd);
+--head:Caprasimo,Georgia,serif;--sans:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;
+--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -26,7 +20,6 @@ button{cursor:pointer}
 .tabs{position:fixed;z-index:6;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:var(--sb)}
 .tabs button{border:0;background:none;min-height:54px;font-size:14px;font-weight:600;color:var(--muted)}
 .tabs button.on{color:var(--brand);box-shadow:inset 0 3px 0 var(--accent)}
-@media (prefers-color-scheme:dark){.tabs button.on{color:#fff}}
 .btn{display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--brand);color:#fff;font-weight:700;padding:0 18px}
 .btn.accent{background:var(--accent);color:var(--accentInk)}
 .btn.big{min-height:76px;font-size:22px;border-radius:18px}
@@ -50,7 +43,6 @@ button{cursor:pointer}
 .sheetTop{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(var(--st) + 8px) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
 .sheetTop h2{margin:0;font-size:19px}
 .sheetTop button{border:0;background:none;min-height:44px;padding:0 8px;font-weight:600;color:var(--brand)}
-@media (prefers-color-scheme:dark){.sheetTop button{color:#ffb74d}}
 .sheetBody{max-width:720px;margin:0 auto;padding:12px 16px calc(var(--sb) + 40px)}
 label{display:block;font-size:14px;font-weight:700;color:var(--muted);margin:14px 0 4px}
 input,select,textarea{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 12px}
@@ -74,3 +66,31 @@ tfoot td{font-weight:800;border-top:2px solid var(--ink)}
   .card{border:0;padding:0}
   :root{--ink:#000;--line:#bbb;--muted:#444}
 }
+
+/* ===== Huisstijl Gewoon Lekker Groen ===== */
+:focus-visible{outline:3px solid var(--mosterd);outline-offset:2px}
+h1,h2,h3{font-family:var(--head);font-weight:400;line-height:1.2}
+.top,.wk-top{background:var(--olijf);color:var(--creme)}
+.top{position:sticky;padding-bottom:16px}
+.top::after{content:'';position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(var(--terracotta) 0 2px,var(--olijf) 2px 3px,var(--mosterd) 3px 5px,var(--olijf) 5px 6px)}
+.top h1{font:400 28px/1.2 var(--head);letter-spacing:0;color:var(--creme)}
+.tabs button{font-weight:700;min-height:56px}
+.tabs button.on{color:var(--olijf);box-shadow:inset 0 3px 0 var(--terracotta)}
+.btn{border-radius:999px;background:var(--terracotta);color:#fff;border:2px solid var(--terracotta);font-weight:700;min-height:48px}
+.btn.ghost,.btn.alt{background:transparent;color:var(--terracotta);border:2px solid var(--terracotta)}
+.btn.accent,.btn.acc{background:var(--olijf);border-color:var(--olijf);color:#fff}
+.btn.danger{background:transparent;color:var(--danger);border:2px solid var(--danger)}
+.btn.bad{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.big{border-radius:999px}
+.card,.ride,.hint,.day,.opt,.rcard,.stats div{border-radius:16px}
+input,select,textarea,.inp{border-radius:10px;border:1px solid #cdbf9f;background:var(--panel)}
+.chip{border-radius:999px;border-color:var(--rand);min-height:40px}
+.chip.on{background:var(--olijf);border-color:var(--olijf);color:#fff}
+.sheetTop button,.x{color:var(--terracotta)}
+.sheetTop h2,.card h2,.sh-in h2,.sect h2{color:var(--olijf)}
+.toast{background:var(--bruin);color:var(--creme);border-radius:999px}
+a{color:var(--terracotta);text-decoration:underline}
+.bar{background:var(--salie40)}
+.bar i{background:var(--olijf)}
+.big,.live .km,.stats b,.logn b{font-family:var(--head);font-weight:400;letter-spacing:0}
+.month{font-family:var(--head);font-weight:400}
